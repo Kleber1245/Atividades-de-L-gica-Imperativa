@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análise de Situação do Aluno</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #0056b3;
+            text-align: center;
+        }
+        label {
+            display: block;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        input[type="number"] {
+            width: 98%;
+            padding: 8px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .resultado {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #e9ecef;
+        }
+        .resultado p {
+            margin: 5px 0;
+        }
+        .aprovado {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .reprovado {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .recuperacao {
+            color: #ffc107;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Análise de Situação do Aluno</h1>
+    
+    <label for="aulas">Número de aulas no semestre:</label>
+    <input type="number" id="aulas">
+    
+    <label for="faltas">Número de faltas do aluno:</label>
+    <input type="number" id="faltas">
+    
+    <label for="p1">Nota da P1:</label>
+    <input type="number" id="p1" step="0.1">
+    
+    <label for="p2">Nota da P2:</label>
+    <input type="number" id="p2" step="0.1">
+
+    <label for="recuperacao" id="label-recuperacao" style="display:none;">Nota da Recuperação:</label>
+    <input type="number" id="recuperacao" step="0.1" style="display:none;">
+
+    <button onclick="analisarAluno()">Analisar Situação</button>
+    
+    <div class="resultado" id="resultado-container" style="display:none;">
+        <h2>Resultado</h2>
+        <p><strong>Número de aulas do semestre:</strong> <span id="span-aulas"></span></p>
+        <p><strong>Número de faltas do aluno:</strong> <span id="span-faltas"></span></p>
+        <p><strong>Percentual de presença do aluno:</strong> <span id="span-frequencia"></span></p>
+        <hr>
+        <p><strong>Primeira nota (P1):</strong> <span id="span-p1"></span></p>
+        <p><strong>Segunda nota (P2):</strong> <span id="span-p2"></span></p>
+        <p id="paragrafo-recuperacao" style="display:none;"><strong>Nota complementar (recuperação):</strong> <span id="span-recuperacao"></span></p>
+        <hr>
+        <p><strong>Situação final do aluno:</strong> <span id="span-situacao"></span></p>
+    </div>
+</div>
+
+<script>
+function analisarAluno() {
+    const aulas = parseFloat(document.getElementById('aulas').value);
+    const faltas = parseFloat(document.getElementById('faltas').value);
+    const p1 = parseFloat(document.getElementById('p1').value);
+    const p2 = parseFloat(document.getElementById('p2').value);
+    let recuperacao = null;
+
+    // Validação dos inputs
+    if (isNaN(aulas) || isNaN(faltas) || isNaN(p1) || isNaN(p2) || aulas <= 0 || p1 < 0 || p2 < 0) {
+        alert("Por favor, preencha todos os campos com valores válidos. O número de aulas deve ser maior que zero e as notas não podem ser negativas.");
+        return;
+    }
+
+    // Oculta a nota de recuperação no resultado inicialmente
+    document.getElementById('paragrafo-recuperacao').style.display = 'none';
+
+    // 1. Condição de Frequência
+    const frequencia = ((aulas - faltas) / aulas) * 100;
+
+    let situacaoFinal = "";
+    
+    if (frequencia < 75) {
+        situacaoFinal = "Reprovado por Falta";
+    } else {
+        // 2. Condição de Média
+        const media = (p1 + p2) / 2;
+
+        if (media >= 7.0) {
+            situacaoFinal = "Aprovado por Média";
+        } else if (media >= 5.0 && media < 7.0) {
+            // Se o aluno for para a recuperação, solicitamos a nota
+            const notaRecuperacao = parseFloat(document.getElementById('recuperacao').value);
+            
+            if (isNaN(notaRecuperacao) || notaRecuperacao < 0) {
+                // Se a nota de recuperação não foi preenchida, pedimos ao usuário
+                document.getElementById('label-recuperacao').style.display = 'block';
+                document.getElementById('recuperacao').style.display = 'block';
+                alert("O aluno está em recuperação. Por favor, insira a nota da prova complementar.");
+                return;
+            }
+            
+            recuperacao = notaRecuperacao;
+            document.getElementById('paragrafo-recuperacao').style.display = 'block';
+
+            // 3. Condição da Recuperação
+            const mediaRecuperacao = (media + recuperacao) / 2;
+            if (mediaRecuperacao >= 5.0) {
+                situacaoFinal = "Aprovado na Recuperação";
+            } else {
+                situacaoFinal = "Reprovado na Recuperação";
+            }
+        } else {
+            situacaoFinal = "Reprovado por Média";
+        }
+    }
+
+    // Exibir resultados
+    const resultadoContainer = document.getElementById('resultado-container');
+    resultadoContainer.style.display = 'block';
+
+    document.getElementById('span-aulas').innerText = aulas;
+    document.getElementById('span-faltas').innerText = faltas;
+    document.getElementById('span-frequencia').innerText = `${frequencia.toFixed(2)}%`;
+    document.getElementById('span-p1').innerText = p1.toFixed(1);
+    document.getElementById('span-p2').innerText = p2.toFixed(1);
+    
+    if (recuperacao !== null) {
+        document.getElementById('span-recuperacao').innerText = recuperacao.toFixed(1);
+    }
+
+    const situacaoSpan = document.getElementById('span-situacao');
+    situacaoSpan.innerText = situacaoFinal;
+    situacaoSpan.className = ""; // Limpa classes anteriores
+
+    if (situacaoFinal.includes("Aprovado")) {
+        situacaoSpan.classList.add('aprovado');
+    } else if (situacaoFinal.includes("Reprovado")) {
+        situacaoSpan.classList.add('reprovado');
+    } else {
+        situacaoSpan.classList.add('recuperacao');
+    }
+}
+</script>
+
+</body>
+</html>
